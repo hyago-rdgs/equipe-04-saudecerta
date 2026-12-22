@@ -1,4 +1,15 @@
-# Banco PostgreSQL opcional (perfil "postgres"). O projeto roda sem isto, com H2 em memoria.
+# SaudeCerta - Projeto Final: DOIS processos, cada um com o SEU banco (PF-1, ADR 0013).
+#
+#   So os bancos (para rodar as aplicacoes pelo Maven/IDE com o perfil "postgres"):
+#     docker compose up -d banco banco-auditoria
+#
+#   Tudo em conteineres (gere os jars antes com "mvn install" na raiz):
+#     docker compose --profile completo up --build
+#     -> monolito em http://localhost:8080, servico de auditoria em http://localhost:8081
+#
+#   Experimento da defesa: derrube o servico e continue usando a clinica.
+#     docker compose stop servico-auditoria     (os eventos esperam na caixa de saida)
+#     docker compose start servico-auditoria    (e sao entregues sozinhos)
 services:
   banco:
     image: postgres:17
@@ -8,3 +19,50 @@ services:
       POSTGRES_PASSWORD: saudecerta
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saudecerta"]
+      interval: 3s
+      retries: 20
+
+  banco-auditoria:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: auditoria
+      POSTGRES_USER: auditoria
+      POSTGRES_PASSWORD: auditoria
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auditoria"]
+      interval: 3s
+      retries: 20
+
+  servico-auditoria:
+    profiles: ["completo"]
+    build: ./servico-auditoria
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      AUDITORIA_DB_URL: jdbc:postgresql://banco-auditoria:5432/auditoria
+      AUDITORIA_CHAVE: ${AUDITORIA_CHAVE:-troque-esta-chave-em-producao}
+    ports:
+      - "8081:8081"
+    depends_on:
+      banco-auditoria:
+        condition: service_healthy
+
+  monolito:
+    profiles: ["completo"]
+    build: ./monolito
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://banco:5432/saudecerta
+      SAUDECERTA_AUDITORIA_DESTINO: remoto
+      SAUDECERTA_AUDITORIA_SERVICO_URL: http://servico-auditoria:8081
+      SAUDECERTA_AUDITORIA_SERVICO_CHAVE: ${AUDITORIA_CHAVE:-troque-esta-chave-em-producao}
+    ports:
+      - "8080:8080"
+    depends_on:
+      banco:
+        condition: service_healthy
+      servico-auditoria:
+        condition: service_started

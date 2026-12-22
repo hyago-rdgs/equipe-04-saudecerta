@@ -3,99 +3,26 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.16</version>
-        <relativePath/>
-    </parent>
+    <!--
+        Agregador do Projeto Final (ADR 0014).
 
+        Um unico "mvn install" na raiz compila e testa, na ordem certa:
+          1. o componente reutilizavel (Raio-X), que os outros dois usam;
+          2. o servico de auditoria (processo e banco proprios, ADR 0013);
+          3. o monolito SaudeCerta.
+
+        Cada modulo continua sendo um projeto independente, com versao propria.
+        A raiz nao e pai de ninguem: so define a ordem do build.
+    -->
     <groupId>br.edu.ifpa</groupId>
-    <artifactId>saudecerta</artifactId>
-    <version>0.1.0</version>
-    <name>SaudeCerta</name>
-    <description>Estudo de caso da disciplina Desenvolvimento de Aplicacoes Multicamadas (IFPA 2026.2, turma da noite)</description>
+    <artifactId>saudecerta-projeto-final</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>SaudeCerta - Projeto Final (agregador)</name>
 
-    <properties>
-        <!-- Java 17 e o minimo; o projeto tambem compila com JDK 21. -->
-        <java.version>17</java.version>
-        <springdoc.version>2.8.10</springdoc.version>
-        <archunit.version>1.4.1</archunit.version>
-    </properties>
-
-    <dependencies>
-        <!-- Camada de apresentacao: API REST -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-validation</artifactId>
-        </dependency>
-
-        <!-- Camada de persistencia -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-
-        <!-- Transversais: seguranca (JWT) e AOP (Raio-X das camadas) -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-aop</artifactId>
-        </dependency>
-
-        <!-- Documentacao viva da API: /swagger-ui.html -->
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>${springdoc.version}</version>
-        </dependency>
-
-        <!-- Testes -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.tngtech.archunit</groupId>
-            <artifactId>archunit-junit5</artifactId>
-            <version>${archunit.version}</version>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-        </plugins>
-    </build>
+    <modules>
+        <module>componentes/raiox-spring-boot-starter</module>
+        <module>servico-auditoria</module>
+        <module>monolito</module>
+    </modules>
 </project>

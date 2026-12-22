@@ -34,3 +34,5 @@ Desktop.ini
 .env
 .env.*
 !.env.example
+# HTML intermediario do PDF (gerado por docs/pdf/montar-documento.py)
+docs/pdf/entrega-final.html
