@@ -17,7 +17,7 @@ Três execuções locais com Java 21, Maven 3.9.11 e Surefire, com uma JVM por c
 Para repetir em um terminal na pasta do projeto:
 
 ```sh
-mvn "-Dtest=AgendaServiceTest,ProntuarioServiceTest,FluxoDaClinicaTest" -DreuseForks=false test
+mvn -pl monolito "-Dtest=AgendaServiceTest,ProntuarioServiceTest,FluxoDaClinicaTest" -DreuseForks=false test
 ```
 
 ## Interpretação
@@ -26,4 +26,4 @@ A **inversão de dependência** permite trocar o adaptador JPA pelo adaptador em
 
 As classes têm cenários e quantidades de testes diferentes. Os tempos mostram o custo observado em cada nível de teste deste projeto. A garantia de bloqueio depende dos testes de integração com transações reais.
 
-Use `mvn test` para executar a suíte completa. Os testes de arquitetura verificam as dependências entre camadas e módulos.
+Use `mvn install` na raiz para executar a suíte completa dos três módulos (componente, serviço e monólito). Os testes de arquitetura verificam as dependências entre camadas e módulos.

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | **Aceito** |
+| Status | **Princípio aceito, implementação substituída.** O outbox transacional e o hash encadeado estão no código, mas pela [ADR 0012](0012-auditoria-assincrona-caixa-de-saida.md) (caixa de saída própria, sem Spring Modulith) e pela [ADR 0013](0013-extracao-do-servico-de-auditoria.md) (hash no serviço de auditoria) |
 | Data | 10/11/2026 |
 | Decisores | Equipe SaúdeCerta |
 | Drivers | DA2 Auditabilidade · DA4 Desempenho · DA3 Modificabilidade |

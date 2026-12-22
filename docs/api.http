@@ -54,7 +54,7 @@ Content-Type: application/json
 
 { "motivo": "Paciente pediu para desmarcar" }
 
-### Remarcar - MISSAO E3-1 (responde 501)
+### Remarcar (E3-1)
 PUT {{base}}/api/consultas/5/horario
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -72,3 +72,44 @@ Authorization: Bearer {{token}}
 ### Ultimos rastros do Raio-X
 GET {{base}}/api/raio-x
 Authorization: Bearer {{token}}
+
+# =====================================================================
+# Projeto Final - auditoria assincrona (PF-2) e servico de auditoria (PF-1)
+# =====================================================================
+
+### Situacao da entrega: modo, destino e eventos parados na caixa de saida (token do "admin")
+GET {{base}}/api/auditoria/situacao
+Authorization: Bearer {{token}}
+
+### Forcar uma rodada de entrega agora (ex.: logo depois que o servico voltou)
+POST {{base}}/api/auditoria/despacho
+Authorization: Bearer {{token}}
+
+# --- Servico de auditoria (porta 8081). Os usuarios nao falam com ele; isto e para estudo/defesa. ---
+@servico = http://localhost:8081
+@chave = troque-esta-chave-em-producao
+
+### Saude do servico (sem chave)
+GET {{servico}}/actuator/health
+
+### Sem a chave: 401
+GET {{servico}}/api/registros
+
+### Registros de um paciente
+GET {{servico}}/api/registros?pacienteId=1
+X-Api-Key: {{chave}}
+
+### Verificar a corrente de hashes
+GET {{servico}}/api/registros/integridade
+X-Api-Key: {{chave}}
+
+### Enviar um evento manualmente (repita: o segundo envio volta com "repetidos": 1)
+POST {{servico}}/api/eventos
+X-Api-Key: {{chave}}
+Content-Type: application/json
+
+[{ "eventoId": "00000000-0000-0000-0000-000000000001", "quando": "2026-12-22T10:00:00",
+   "usuario": "teste", "perfil": "ADMIN", "acao": "TESTE_MANUAL" }]
+
+### Raio-X do proprio servico (mesmo componente do monolito)
+GET {{servico}}/api/raio-x
