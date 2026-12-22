@@ -25,15 +25,20 @@ Se `java -version` mostrar uma versão menor que 17, instale um JDK novo (por ex
 ### A2. Preparar a pasta
 
 1. Descompacte `saudecerta.zip` em uma pasta com caminho curto e **sem espaços ou acentos** (por exemplo `C:\projetos\saudecerta` ou `~/projetos/saudecerta`).
-2. Abra um terminal dentro dessa pasta. O arquivo `pom.xml` deve aparecer ao listar o conteúdo (`dir` no Windows, `ls` no Linux/macOS).
+2. Abra um terminal dentro dessa pasta. O arquivo `pom.xml` e as pastas `monolito`, `servico-auditoria` e `componentes` devem aparecer ao listar o conteúdo (`dir` no Windows, `ls` no Linux/macOS).
+
+> Desde o Projeto Final, o repositório é um projeto Maven **multimódulo** (ADR 0014). A raiz compila, na ordem, o componente Raio-X, o serviço de auditoria e o monólito.
 
 ### A3. Rodar
 
-Pelo terminal:
+Pelo terminal, na raiz:
 
 ```
-mvn spring-boot:run
+mvn install -DskipTests
+mvn -pl monolito spring-boot:run
 ```
+
+O primeiro comando compila os três projetos e instala o componente Raio-X no repositório Maven local. Ele só precisa ser repetido quando o componente ou o serviço mudarem. O segundo sobe o monólito. Sozinho, ele grava a trilha de auditoria no próprio banco (`saudecerta.auditoria.destino=local`). Para subir também o serviço de auditoria, veja a seção A7.
 
 Na primeira vez o Maven baixa as dependências. Isso exige internet e pode levar alguns minutos. A aplicação está pronta quando aparecer uma linha parecida com:
 
@@ -41,13 +46,13 @@ Na primeira vez o Maven baixa as dependências. Isso exige internet e pode levar
 Started SaudeCertaApplication in 4.2 seconds
 ```
 
-Pela IDE: abra a pasta como projeto Maven, espere a importação terminar e execute a classe `SaudeCertaApplication` (botão de "play" ao lado do método `main`).
+Pela IDE: abra a pasta raiz como projeto Maven, espere a importação dos três módulos terminar e execute a classe `SaudeCertaApplication` (botão de "play" ao lado do método `main`).
 
 ### A4. Conferir
 
 1. Abra <http://localhost:8080>. Deve aparecer a tela de entrada do SaúdeCerta.
 2. Abra <http://localhost:8080/swagger-ui.html>. Deve aparecer a documentação da API.
-3. Em outro terminal, na pasta do projeto, rode `mvn test`. O resultado esperado é `BUILD SUCCESS`.
+3. Em outro terminal, na raiz do projeto, rode `mvn install`. O resultado esperado é `BUILD SUCCESS` nos três módulos (96 testes).
 
 Para parar a aplicação, volte ao terminal onde ela roda e pressione `Ctrl+C`.
 
@@ -69,12 +74,26 @@ Crie o repositório da equipe no GitHub e envie esse primeiro commit antes de al
 |---|---|---|
 | `mvn` não é reconhecido como comando | Maven não instalado ou fora do PATH | Instale o Maven ou rode pela IDE |
 | `release version 17 not supported` ou erro de versão de classe | JDK mais antigo que 17 | Instale um JDK 17+ e confira `java -version` e `mvn -version` (o Maven mostra qual Java está usando) |
-| `Port 8080 was already in use` | Outro programa usa a porta | `mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"` e acesse a porta 8081 |
+| `Port 8080 was already in use` | Outro programa usa a porta | `mvn -pl monolito spring-boot:run "-Dspring-boot.run.arguments=--server.port=8090"` e acesse a porta 8090 (a 8081 é do serviço de auditoria) |
+| `Could not find artifact br.edu.ifpa:raiox-spring-boot-starter` | O componente ainda não foi instalado | Rode `mvn install -DskipTests` na raiz antes |
 | Erros de download (`Could not transfer artifact`, `Connection timed out`) | Sem internet ou rede com proxy | Tente outra rede; no laboratório, peça ao professor a configuração de proxy do Maven |
 | A tela pede login de novo depois de reiniciar a aplicação | A chave dos tokens muda a cada inicialização | Entre novamente. O motivo está em `docs/adr/0005-autenticacao-jwt.md` |
 | A página abre mas fica em branco | Navegador muito antigo ou erro de JavaScript | Abra as ferramentas do desenvolvedor (F12), aba Console, e leia a mensagem |
 
 Se o erro for outro, copie a mensagem **completa** do terminal antes de pedir ajuda. A linha que importa costuma ser a primeira que começa com `Caused by` ou `ERROR`.
+
+### A7. Subir os dois processos (Projeto Final)
+
+O serviço de auditoria é outra aplicação, com porta e banco próprios. Em dois terminais, na raiz:
+
+```
+java -jar servico-auditoria/target/servico-auditoria-1.0.0.jar
+java -jar monolito/target/saudecerta-1.0.0.jar --saudecerta.auditoria.destino=remoto
+```
+
+(Gere os `.jar` antes com `mvn install`.) Ou, com Docker, com PostgreSQL para cada um: `docker compose --profile completo up --build`.
+
+Confira: <http://localhost:8081/actuator/health> e, como `admin`, a tela **Auditoria**, que mostra o destino `serviço de auditoria em http://localhost:8081`. O roteiro de demonstração da queda do serviço está em [`docs/defesa.md`](docs/defesa.md), seção 7.
 
 ---
 
@@ -333,7 +352,7 @@ Abra `docs/api.http` no IntelliJ ou no VS Code (extensão REST Client) e execute
 ### C3. Rodar os testes
 
 ```
-mvn test
+mvn install
 ```
 
 Compare os tipos de teste abaixo.
@@ -344,6 +363,11 @@ Compare os tipos de teste abaixo.
 | `AgendaServiceTest`, `ProntuarioServiceTest` | casos de uso com portas em memória e relógio fixo | não |
 | `ArquiteturaTest` | regras de dependência entre camadas e módulos | não |
 | `FluxoDaClinicaTest` | a API de ponta a ponta e as reservas concorrentes | sim |
+| `EventoPendenteTest`, `DespachanteDaAuditoriaTest` | caixa de saída: queda do serviço, espera exponencial, reentrega (PF-2) | não |
+| `TrilhaRemotaTest` | cliente HTTP do serviço de auditoria contra um servidor HTTP real: timeout, erro, porta fechada | não |
+| `AuditoriaAssincronaTest` | auditoria assíncrona de ponta a ponta; serviço fora do ar | sim |
+| `ServicoDeAuditoriaTest` (em `servico-auditoria`) | API do serviço: chave, idempotência, adulteração | sim |
+| `RaioXAutoConfigurationTest` (em `componentes`) | o componente reutilizável numa aplicação de exemplo | sim (mínimo) |
 
 A [comparação da E3-6](docs/testes-dos-casos-de-uso.md) registra os tempos e explica o papel das portas nos testes.
 
@@ -353,7 +377,7 @@ A [comparação da E3-6](docs/testes-dos-casos-de-uso.md) registra os tempos e e
 
 1. Abra `agenda/dominio/Consulta.java`.
 2. Acrescente `import org.springframework.stereotype.Component;` e anote a classe com `@Component`.
-3. Rode `mvn test`.
+3. Rode `mvn -pl monolito test`.
 4. Leia a mensagem de erro do `ArquiteturaTest` e **desfaça a alteração**.
 
 Repita com outra violação: dentro de `PainelService`, tente usar `ConsultaRepositorio` (que é interno do módulo agenda) em vez da `AgendaFachada`.
@@ -366,11 +390,12 @@ Leia `docs/raio-x.md`. Depois:
 
 1. Compare o rastro de `GET /api/pacientes` com o de `GET /api/agenda`. Qual visita mais componentes? Por quê?
 2. No rastro de `POST /api/consultas`, some os tempos da auditoria. Que fração do tempo total ela representa?
-3. Pare a aplicação e suba de novo com o Raio-X desligado: `mvn spring-boot:run "-Dspring-boot.run.arguments=--saudecerta.raio-x.ativo=false"`. O que muda na interface?
+3. Pare a aplicação e suba de novo com o Raio-X desligado: `mvn -pl monolito spring-boot:run "-Dspring-boot.run.arguments=--saudecerta.raio-x.ativo=false"`. O que muda na interface?
+4. As medições "antes e depois" da auditoria assíncrona estão em [`docs/medicoes-raio-x.md`](docs/medicoes-raio-x.md). Repita uma delas.
 
 ### C6. Ler as decisões
 
-Leia as seis ADRs em `docs/adr/`. Para cada uma, escreva em uma frase: qual era a alternativa e o que foi sacrificado ao escolher.
+Leia as ADRs em `docs/adr/` (o mapa está em [`docs/README.md`](docs/README.md)). Para cada uma, escreva em uma frase: qual era a alternativa e o que foi sacrificado ao escolher.
 
 ---
 

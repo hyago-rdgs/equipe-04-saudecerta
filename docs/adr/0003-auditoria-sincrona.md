@@ -1,6 +1,6 @@
 # ADR 0003 — Auditoria síncrona, no mesmo banco, em transação própria
 
-- **Situação:** aceita (candidata a substituição na missão PF-2)
+- **Situação:** substituída pela [ADR 0012](0012-auditoria-assincrona-caixa-de-saida.md) em 2026-12-22. O comportamento continua disponível com `saudecerta.auditoria.entrega=sincrona` (classe `AuditoriaSincrona`), usado nas medições de "antes".
 - **Data:** 2026-11-10
 
 ## Contexto
